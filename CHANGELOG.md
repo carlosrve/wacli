@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Groups: delegate `groups info` to a running `sync --follow`, so a live participant lookup no longer needs sync stopped; the delegated result updates the local copy, the output is unchanged, and `--read-only` can use it only through that running sync. Thanks @carlosrve.
+
 ## 0.28.0 - 2026-12-08
 
 **Highlights:** wait offline for new messages, inspect previous edits and observed labels, probe a running sync, and restore Linux compatibility with baseline x86-64 CPUs.
