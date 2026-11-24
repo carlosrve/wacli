@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Groups: delegate `groups info` to a running `sync --follow`, so a live participant lookup no longer needs sync stopped; the delegated result updates the local copy, the output is unchanged, and `--read-only` can use it only through that running sync. Thanks @carlosrve.
+- Groups: `groups info` through a running `sync --follow` now fails instead of reporting a stale local copy when the live result cannot be saved. Thanks @carlosrve.
 
 ## 0.28.0 - 2026-12-08
 
