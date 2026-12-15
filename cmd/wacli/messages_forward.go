@@ -21,6 +21,7 @@ func newMessagesForwardCmd(flags *rootFlags) *cobra.Command {
 	var id string
 	var to string
 	var pick int
+	var caption string
 	postSendWait := postSendRetryReceiptWait
 
 	cmd := &cobra.Command{
@@ -32,6 +33,10 @@ func newMessagesForwardCmd(flags *rootFlags) *cobra.Command {
 			}
 			if err := flags.requireWritable(); err != nil {
 				return err
+			}
+			var captionOverride *string
+			if cmd.Flags().Changed("caption") {
+				captionOverride = &caption
 			}
 
 			ctx, cancel := withTimeout(context.Background(), flags)
@@ -51,6 +56,9 @@ func newMessagesForwardCmd(flags *rootFlags) *cobra.Command {
 				return err
 			}
 			if err := validateMessageCanForward(source); err != nil {
+				return err
+			}
+			if err := validateForwardCaption(source, captionOverride); err != nil {
 				return err
 			}
 			var mediaInfo *store.MediaDownloadInfo
@@ -75,7 +83,7 @@ func newMessagesForwardCmd(flags *rootFlags) *cobra.Command {
 			if err := warnRapidSendIfNeeded(a.StoreDir(), time.Now().UTC(), os.Stderr); err != nil {
 				return err
 			}
-			payload, err := buildForwardedMessage(source, mediaInfo)
+			payload, err := buildForwardedMessage(source, mediaInfo, captionOverride)
 			if err != nil {
 				return err
 			}
@@ -135,6 +143,7 @@ func newMessagesForwardCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&id, "id", "", "source message ID to forward")
 	cmd.Flags().StringVar(&to, "to", "", "recipient JID, phone number, or contact/group/chat name")
 	cmd.Flags().IntVar(&pick, "pick", 0, "when --to is ambiguous, pick the Nth match (1-indexed)")
+	cmd.Flags().StringVar(&caption, "caption", "", "replace the caption of a forwarded image, video, GIF, or document; an empty value removes it")
 	cmd.Flags().DurationVar(&postSendWait, "post-send-wait", postSendRetryReceiptWait, "keep the connection alive after forward so retry receipts can be handled (0 disables)")
 	return cmd
 }
@@ -157,6 +166,23 @@ func validateMessageCanForward(msg store.Message) error {
 		return fmt.Errorf("only text messages can be forwarded")
 	}
 	return nil
+}
+
+// validateForwardCaption accepts --caption only for media that carries a
+// caption on WhatsApp, so the replacement is never silently dropped.
+func validateForwardCaption(msg store.Message, caption *string) error {
+	if caption == nil {
+		return nil
+	}
+	mediaType := strings.ToLower(strings.TrimSpace(msg.MediaType))
+	switch mediaType {
+	case "image", "video", "gif", "document":
+		return nil
+	case "":
+		return fmt.Errorf("--caption only applies to media forwards; message %s is text", msg.MsgID)
+	default:
+		return fmt.Errorf("--caption does not apply to %s messages; WhatsApp %s messages have no caption", mediaType, mediaType)
+	}
 }
 
 func messageForwardText(msg store.Message) string {
@@ -184,7 +210,13 @@ type forwardedMessagePayload struct {
 	ForwardingScore uint32
 }
 
-func buildForwardedMessage(msg store.Message, mediaInfo *store.MediaDownloadInfo) (forwardedMessagePayload, error) {
+// buildForwardedMessage rebuilds a stored message as a forward. A non-nil
+// caption replaces the stored media caption; an empty one removes it, as
+// WhatsApp clients allow when forwarding media.
+func buildForwardedMessage(msg store.Message, mediaInfo *store.MediaDownloadInfo, caption *string) (forwardedMessagePayload, error) {
+	if err := validateForwardCaption(msg, caption); err != nil {
+		return forwardedMessagePayload{}, err
+	}
 	forwardingScore := msg.ForwardingScore + 1
 	mediaType := strings.ToLower(strings.TrimSpace(msg.MediaType))
 	if mediaType == "" {
@@ -202,10 +234,14 @@ func buildForwardedMessage(msg store.Message, mediaInfo *store.MediaDownloadInfo
 		return forwardedMessagePayload{}, err
 	}
 
+	mediaCaption := msg.MediaCaption
+	if caption != nil {
+		mediaCaption = *caption
+	}
 	payload := forwardedMessagePayload{
-		Text:            msg.MediaCaption,
+		Text:            mediaCaption,
 		MediaType:       mediaType,
-		MediaCaption:    msg.MediaCaption,
+		MediaCaption:    mediaCaption,
 		Filename:        mediaInfo.Filename,
 		MimeType:        mediaInfo.MimeType,
 		DirectPath:      mediaInfo.DirectPath,
@@ -216,7 +252,7 @@ func buildForwardedMessage(msg store.Message, mediaInfo *store.MediaDownloadInfo
 		ForwardingScore: forwardingScore,
 	}
 	ctx := forwardedContextInfo(forwardingScore)
-	message, err := buildStoredMediaMessage(mediaType, msg.MediaCaption, *mediaInfo, ctx)
+	message, err := buildStoredMediaMessage(mediaType, mediaCaption, *mediaInfo, ctx)
 	if err != nil {
 		return forwardedMessagePayload{}, err
 	}

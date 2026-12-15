@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Messages: replace or remove a forwarded image, video, GIF, or document caption with `messages forward --caption`, keeping the forwarded marker and recording the sent caption locally. Thanks @carlosrve.
 - Auth: clear confirmed revoked sessions offline without losing the archive, reject revoked authentication results, and stop rejected phone-code waits and identify phone pairing timeouts. Thanks @bpdhuyve and @Alfredao (#617, #636).
 - Send: resolve direct-chat reaction ownership from local history in direct and delegated sends; warn when the target is absent. Thanks @brandon-julio-t (#618, #619).
 - Dependencies: refresh WhatsApp, networking, SQLite and SQL tooling modules plus pnpm and Node after the 48-hour cooldown; build with Go 1.27.5 while retaining the Go 1.27.0 and Node 24 minimums.

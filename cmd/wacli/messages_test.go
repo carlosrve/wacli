@@ -408,7 +408,7 @@ func TestBuildForwardedMediaMessageMarksContext(t *testing.T) {
 		MediaType:       "document",
 		MediaCaption:    "the report",
 		ForwardingScore: 2,
-	}, &media)
+	}, &media, nil)
 	if err != nil {
 		t.Fatalf("buildForwardedMessage: %v", err)
 	}
@@ -429,7 +429,7 @@ func TestBuildForwardedMediaMessageMarksContext(t *testing.T) {
 }
 
 func TestBuildForwardedMediaMessageRequiresCompleteMetadata(t *testing.T) {
-	_, err := buildForwardedMessage(store.Message{MsgID: "mid", MediaType: "image"}, &store.MediaDownloadInfo{MediaType: "image"})
+	_, err := buildForwardedMessage(store.Message{MsgID: "mid", MediaType: "image"}, &store.MediaDownloadInfo{MediaType: "image"}, nil)
 	if err == nil || !strings.Contains(err.Error(), "incomplete media metadata") {
 		t.Fatalf("error = %v, want incomplete media metadata", err)
 	}
@@ -451,7 +451,7 @@ func TestBuildForwardedTextMessageMarksContext(t *testing.T) {
 }
 
 func TestBuildForwardedTextMessagePreservesWhitespace(t *testing.T) {
-	payload, err := buildForwardedMessage(store.Message{MsgID: "mid", Text: "  code\n"}, nil)
+	payload, err := buildForwardedMessage(store.Message{MsgID: "mid", Text: "  code\n"}, nil, nil)
 	if err != nil {
 		t.Fatalf("buildForwardedMessage: %v", err)
 	}
