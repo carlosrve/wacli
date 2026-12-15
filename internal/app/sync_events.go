@@ -169,6 +169,16 @@ func (a *App) addSyncEventHandler(ctx context.Context, opts SyncOptions, message
 		case *events.GroupInfo:
 			// The group changed: its next message asks for its info again.
 			a.forgetGroupInfo(v.JID)
+			// Keep who joined, left, or changed role, and by whom, which the
+			// participant snapshot alone cannot answer.
+			if _, err := a.storeGroupParticipantEvents(ctx, v); err != nil {
+				a.emitWarning("group_participant_event_store_failed", err.Error(), map[string]any{
+					"group_jid": v.JID.String(),
+				})
+				if limits != nil {
+					limits.persistenceFailed.Store(true)
+				}
+			}
 		case *events.JoinedGroup:
 			a.forgetGroupInfo(v.JID)
 		case *events.UndecryptableMessage:

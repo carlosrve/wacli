@@ -1,6 +1,6 @@
 # groups
 
-Read when: listing, refreshing, inspecting, renaming, setting the picture or permissions of, joining, leaving, inviting, pruning stale local group rows, or managing group participants.
+Read when: listing, refreshing, inspecting, renaming, setting the picture or permissions of, joining, leaving, inviting, pruning stale local group rows, managing group participants, or reviewing who joined or left a group.
 
 `wacli groups` combines local group rows with live WhatsApp operations. Commands that mutate WhatsApp require writable mode.
 
@@ -12,6 +12,7 @@ wacli groups refresh
 wacli groups create --name NAME [--user PHONE_OR_JID ...] [--announce-only] [--locked] [--join-approval] [--community|--linked-parent GROUP_JID]
 wacli groups info --jid GROUP_JID
 wacli groups participants list --jid GROUP_JID
+wacli groups events --jid GROUP_JID [--since TIME] [--limit N]
 wacli groups rename --jid GROUP_JID --name NAME
 wacli groups topic --jid GROUP_JID --text TEXT
 wacli groups description --jid GROUP_JID --text TEXT
@@ -86,6 +87,7 @@ wacli groups requests approve --jid 123456789@g.us --user "+1 (234) 567-8900"
 wacli groups invite link get --jid 123456789@g.us
 wacli groups join --code AbCdEfGhIjK
 wacli groups prune --dry-run
+wacli groups events --jid 123456789@g.us --since 2026-12-01 --json
 ```
 
 ## Member labels
@@ -104,3 +106,32 @@ rejoin; deleting the local group/chat removes its cache. LID-to-phone identity
 reconciliation retains the newest label. Reads stay offline, and older stores
 report unknown labels until synced by a version that records them. This does not
 change labels remotely or add them to message text.
+
+## Participant events
+
+`groups events` lists the participant changes sync observed for one group,
+newest first: `join`, `leave`, `promote` (to admin), and `demote`. Each event
+keeps the participant, the actor who made the change when WhatsApp names one
+(`actor_jid`), the join reason (`invite` for invite-link joins), WhatsApp's
+event time (`ts`), and when this store recorded it (`recorded_at`). A `leave`
+whose actor differs from the participant is a removal by an admin. Identities
+use the same phone-number form as the participant list; hidden-user (`@lid`)
+identities are rewritten when they are reconciled to a phone number.
+`--since` accepts RFC3339 or `YYYY-MM-DD`; `--limit` defaults to 100 and `0`
+lists everything.
+
+Events come from WhatsApp's group notifications while `sync` runs, including
+the offline backlog replayed when it reconnects. History sync delivers older
+changes only as system (stub) messages, which wacli does not store or convert,
+so changes from before the first sync, or older than WhatsApp's offline
+backlog, are not backfilled. A redelivered
+notification is stored once.
+
+Each new event is also applied to the stored participant list: a join adds a
+member, a leave removes the participant, a promotion makes them an admin
+(the group's creator stays `superadmin`), and a demotion makes them a member.
+An event older than a participant's stored row never overwrites it, so a
+`groups refresh` or `groups info` that ran later wins. Groups that were never
+stored keep their events but get no participant rows until a refresh. Reads
+stay offline and work with `--read-only`. Deleting the local group or chat
+(`groups prune`, `chats cleanup`) removes its events.
