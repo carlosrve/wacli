@@ -102,6 +102,24 @@ wacli --account work sync --follow
 
 See [accounts](docs/accounts.md) for store selection and [sync](docs/sync.md) for storage limits, media downloads, webhooks, and presence behavior.
 
+## Fork note: temporary whatsmeow replace
+
+This branch of the `carlosrve/wacli` fork builds against a patched whatsmeow:
+
+```
+replace go.mau.fi/whatsmeow => github.com/carlosrve/whatsmeow v0.0.0-20261204023610-22b5424565ed
+```
+
+That commit is the whatsmeow version pinned upstream (`f9f3b1a41006`) plus
+[tulir/whatsmeow#1379](https://github.com/tulir/whatsmeow/pull/1379), which stops
+sending plain-group default nodes when creating communities. Without it,
+`wacli groups create --community` fails with `info query returned status 400:
+bad-request` ([tulir/whatsmeow#1378](https://github.com/tulir/whatsmeow/issues/1378)).
+
+Removal condition: tulir/whatsmeow#1379 (or an equivalent fix) is merged and
+wacli bumps `go.mau.fi/whatsmeow` to a version that contains it. Then drop the
+`replace` line, run `go mod tidy`, and rebase this branch on the new upstream tag.
+
 ## Development
 
 Development uses the Go 1.27.4 toolchain selected by `go.mod`, Node.js 24 or newer, pnpm, cgo, and a C compiler. The source minimum remains Go 1.27.0.

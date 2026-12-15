@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fork carry (temporary, not for upstream): `go.mod` replaces `go.mau.fi/whatsmeow` with `github.com/carlosrve/whatsmeow` at `22b5424565ed` (branch `carry/community-create-1379`), which is the pinned whatsmeow `f9f3b1a41006` plus tulir/whatsmeow#1379, so `groups create --community` no longer fails with `400 bad-request` (tulir/whatsmeow#1378). Remove the `replace` once tulir/whatsmeow#1379 is merged and wacli bumps whatsmeow to a version that includes it.
 - Groups: delegate `groups info` to a running `sync --follow`, so a live participant lookup no longer needs sync stopped; the delegated result updates the local copy, the output is unchanged, and `--read-only` can use it only through that running sync. Thanks @carlosrve.
 - Groups: `groups info` through a running `sync --follow` now fails instead of reporting a stale local copy when the live result cannot be saved. Thanks @carlosrve.
 
