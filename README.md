@@ -107,7 +107,7 @@ See [accounts](docs/accounts.md) for store selection and [sync](docs/sync.md) fo
 This branch of the `carlosrve/wacli` fork builds against a patched whatsmeow:
 
 ```
-replace go.mau.fi/whatsmeow => github.com/carlosrve/whatsmeow v0.0.0-20261204023610-22b5424565ed
+replace go.mau.fi/whatsmeow => github.com/carlosrve/whatsmeow v0.0.0-20261215141313-55e53580dfe1
 ```
 
 That commit is the whatsmeow version pinned upstream (`f9f3b1a41006`) plus
@@ -115,9 +115,16 @@ That commit is the whatsmeow version pinned upstream (`f9f3b1a41006`) plus
 sending plain-group default nodes when creating communities. Without it,
 `wacli groups create --community` fails with `info query returned status 400:
 bad-request` ([tulir/whatsmeow#1378](https://github.com/tulir/whatsmeow/issues/1378)).
+On top of that (branch `carry/community-create-1379-hidden`) it carries
+[tulir/whatsmeow#1359](https://github.com/tulir/whatsmeow/pull/1359) (parse hidden
+community subgroups) and the follow-up commits from `carlosrve/whatsmeow` branch
+`feat/hidden-subgroup-create` (`ReqCreateGroup.IsHiddenSubGroup` and
+`LinkGroupHidden`), which `groups create --hidden` and `groups community link
+--hidden` need.
 
-Removal condition: tulir/whatsmeow#1379 (or an equivalent fix) is merged and
-wacli bumps `go.mau.fi/whatsmeow` to a version that contains it. Then drop the
+Removal condition: tulir/whatsmeow#1379 and #1359 with the hidden create/link
+support (or equivalent fixes) are merged and wacli bumps `go.mau.fi/whatsmeow`
+to a version that contains them. Then drop the
 `replace` line, run `go mod tidy`, and rebase this branch on the new upstream tag.
 
 ## Development
