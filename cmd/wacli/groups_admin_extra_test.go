@@ -78,6 +78,61 @@ func TestGroupsCommandExposesAdminSubcommands(t *testing.T) {
 	}
 }
 
+func TestCommunityGroupEntriesExposeHiddenGroups(t *testing.T) {
+	jid := types.NewJID("123", types.GroupServer)
+	got := communityGroupEntries([]*types.GroupLinkTarget{{JID: jid, GroupIsHiddenSub: types.GroupIsHiddenSub{IsHiddenSubGroup: true}}})
+	if len(got) != 1 || !got[0].HiddenGroup || got[0].DefaultGroup {
+		t.Fatalf("unexpected entries: %+v", got)
+	}
+}
+
+func TestGroupInfoTextReportsHiddenSubgroup(t *testing.T) {
+	parent := types.NewJID("120363000000000001", types.GroupServer)
+	info := &types.GroupInfo{
+		JID:               types.NewJID("120363000000000002", types.GroupServer),
+		GroupLinkedParent: types.GroupLinkedParent{LinkedParentJID: parent},
+		GroupIsHiddenSub:  types.GroupIsHiddenSub{IsHiddenSubGroup: true},
+	}
+	got := captureRootStdout(t, func() {
+		if err := writeGroupInfoResult(&rootFlags{}, info); err != nil {
+			t.Fatalf("writeGroupInfoResult: %v", err)
+		}
+	})
+	if !strings.Contains(got, "Hidden: true\n") {
+		t.Fatalf("stdout = %q, want a Hidden line", got)
+	}
+	info.IsHiddenSubGroup = false
+	got = captureRootStdout(t, func() { _ = writeGroupInfoResult(&rootFlags{}, info) })
+	if strings.Contains(got, "Hidden:") {
+		t.Fatalf("visible subgroup printed a Hidden line: %q", got)
+	}
+}
+
+func TestCommunityHiddenFlagOnlyOnLink(t *testing.T) {
+	cmd := newGroupsCmd(&rootFlags{})
+	link, _, err := cmd.Find([]string{"community", "link"})
+	if err != nil || link.Flags().Lookup("hidden") == nil {
+		t.Fatalf("community link has no --hidden flag (err %v)", err)
+	}
+	unlink, _, err := cmd.Find([]string{"community", "unlink"})
+	if err != nil || unlink.Flags().Lookup("hidden") != nil {
+		t.Fatalf("community unlink must not take --hidden (err %v)", err)
+	}
+}
+
+func TestGroupsCreateHiddenRequiresLinkedParent(t *testing.T) {
+	for _, args := range [][]string{
+		{"create", "--name", "Team", "--hidden"},
+		{"create", "--name", "Team", "--community", "--hidden"},
+	} {
+		cmd := newGroupsCmd(&rootFlags{storeDir: t.TempDir()})
+		cmd.SetArgs(args)
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "--hidden requires --linked-parent") {
+			t.Fatalf("%v returned %v", args, err)
+		}
+	}
+}
+
 func TestCommunityGroupEntriesSkipsNil(t *testing.T) {
 	jid := types.NewJID("123", types.GroupServer)
 	got := communityGroupEntries([]*types.GroupLinkTarget{nil, {JID: jid, GroupName: types.GroupName{Name: "General"}, GroupIsDefaultSub: types.GroupIsDefaultSub{IsDefaultSubGroup: true}}})

@@ -74,6 +74,7 @@ func fakeCreatedGroupInfo(req wa.CreateGroupRequest) *types.GroupInfo {
 	if !req.LinkedParentJID.IsEmpty() {
 		info.LinkedParentJID = req.LinkedParentJID
 	}
+	info.IsHiddenSubGroup = req.IsHiddenSubGroup
 	for _, p := range req.Participants {
 		info.Participants = append(info.Participants, types.GroupParticipant{JID: p})
 	}
@@ -177,6 +178,41 @@ func TestGroupsCreateDelegatesThroughProductionServerWhenStoreLocked(t *testing.
 	}
 	if len(groups) != 1 || groups[0].JID != testGroupJID || groups[0].LinkedParentJID != testParentJID {
 		t.Fatalf("persisted groups = %+v", groups)
+	}
+}
+
+func TestGroupsCreateDelegatesHiddenSubgroup(t *testing.T) {
+	skipPresenceDelegateSocketTestOnUnsupportedOS(t)
+	client := &fakeGroupDelegateClient{}
+	storeDir := startLockedGroupDelegate(t, groupDelegateExecutor(client, openGroupDelegateTestDB(t)))
+
+	stdout, stderr, err := runPresenceDelegateHelper(t, []string{
+		"--store", storeDir, "--json", "--timeout", "2s",
+		"groups", "create", "--name", "Team", "--linked-parent", testParentJID, "--hidden",
+	})
+	if err != nil {
+		t.Fatalf("groups create: %v stdout=%q stderr=%q", err, stdout, stderr)
+	}
+	creates, _ := client.snapshot()
+	if len(creates) != 1 || !creates[0].IsHiddenSubGroup || creates[0].LinkedParentJID.String() != testParentJID {
+		t.Fatalf("create calls = %+v, want one hidden subgroup of %s", creates, testParentJID)
+	}
+	if !strings.Contains(commandStdout(stdout), `"IsHiddenSubGroup":true`) {
+		t.Fatalf("stdout = %q, want IsHiddenSubGroup in the group info", stdout)
+	}
+}
+
+func TestGroupCreateOptionsCarryHiddenThroughDelegateRequest(t *testing.T) {
+	opts := groupCreateOptions{name: "Team", linkedParent: testParentJID, hidden: true}
+	req := opts.delegateRequest()
+	if !req.GroupHidden {
+		t.Fatalf("delegate request = %+v, want GroupHidden", req)
+	}
+	if got := groupCreateOptionsFromRequest(req); got.hidden != true || got.linkedParent != testParentJID {
+		t.Fatalf("round trip = %+v", got)
+	}
+	if req := (groupCreateOptions{name: "Team"}).delegateRequest(); req.GroupHidden {
+		t.Fatalf("visible create sent GroupHidden: %+v", req)
 	}
 }
 
@@ -334,6 +370,8 @@ func TestExecuteDelegatedGroupCreateValidatesBeforeCreating(t *testing.T) {
 		{name: "community and parent", req: sendDelegateRequest{Name: "Team", GroupCommunity: true, GroupLinkedParent: testParentJID}, want: "cannot be combined"},
 		{name: "bad user", req: sendDelegateRequest{Name: "Team", Users: []string{"not a phone"}}, want: ""},
 		{name: "parent is not a group", req: sendDelegateRequest{Name: "Team", GroupLinkedParent: "15550000001@s.whatsapp.net"}, want: "parse --linked-parent"},
+		{name: "hidden without parent", req: sendDelegateRequest{Name: "Team", GroupHidden: true}, want: "--hidden requires --linked-parent"},
+		{name: "hidden community", req: sendDelegateRequest{Name: "Team", GroupCommunity: true, GroupHidden: true}, want: "--hidden requires --linked-parent"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

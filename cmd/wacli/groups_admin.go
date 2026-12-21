@@ -65,6 +65,7 @@ func newGroupsCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().BoolVar(&opts.joinApproval, "join-approval", false, "require admin approval for new join requests")
 	cmd.Flags().BoolVar(&opts.community, "community", false, "create a community parent group")
 	cmd.Flags().StringVar(&opts.linkedParent, "linked-parent", "", "community parent group JID for a new subgroup")
+	cmd.Flags().BoolVar(&opts.hidden, "hidden", false, "create the subgroup hidden from community members who aren't in it (requires --linked-parent; can't be changed later)")
 	return cmd
 }
 

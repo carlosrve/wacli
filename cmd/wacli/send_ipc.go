@@ -91,6 +91,7 @@ type sendDelegateRequest struct {
 	GroupJoinApproval    bool     `json:"group_join_approval,omitempty"`
 	GroupCommunity       bool     `json:"group_community,omitempty"`
 	GroupLinkedParent    string   `json:"group_linked_parent,omitempty"`
+	GroupHidden          bool     `json:"group_hidden,omitempty"`
 	GroupResetInvite     bool     `json:"group_reset_invite,omitempty"`
 	PostSendWaitMS       int64    `json:"post_send_wait_ms,omitempty"`
 	TimeoutMS            int64    `json:"timeout_ms,omitempty"`

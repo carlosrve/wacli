@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Groups: create and link hidden community subgroups with `groups create --linked-parent JID --hidden` and `groups community link --hidden` (also through a running `sync --follow`); `community groups --json` adds `hidden_group`, and `groups info` reports `IsHiddenSubGroup` (`Hidden: true` in text output). Needs whatsmeow with hidden-subgroup support (tulir/whatsmeow#1359 + follow-up). Thanks @carlosrve.
 - Docs: link the GNOME Files companion for sending files and folders. Thanks @mjq2027 (#642).
 - Sync: read webhook signing secrets from a private file with `--webhook-secret-file`. Thanks @ammichael (#614).
 - Messages: replace or remove captions when forwarding images, video, GIFs and documents. Thanks @carlosrve (#655).

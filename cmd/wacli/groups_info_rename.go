@@ -91,6 +91,9 @@ func writeGroupInfoResult(flags *rootFlags, info *types.GroupInfo) error {
 	if !info.LinkedParentJID.IsEmpty() {
 		fmt.Fprintf(os.Stdout, "Parent: %s\n", info.LinkedParentJID.String())
 	}
+	if info.IsHiddenSubGroup {
+		fmt.Fprintln(os.Stdout, "Hidden: true")
+	}
 	fmt.Fprintf(os.Stdout, "Created: %s\nParticipants: %d\n",
 		info.GroupCreated.Local().Format(time.RFC3339),
 		len(info.Participants),

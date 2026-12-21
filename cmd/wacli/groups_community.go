@@ -26,6 +26,7 @@ type communityGroupEntry struct {
 	JID          string `json:"jid"`
 	Name         string `json:"name"`
 	DefaultGroup bool   `json:"default_group"`
+	HiddenGroup  bool   `json:"hidden_group"`
 }
 
 func communityGroupEntries(targets []*types.GroupLinkTarget) []communityGroupEntry {
@@ -34,7 +35,7 @@ func communityGroupEntries(targets []*types.GroupLinkTarget) []communityGroupEnt
 		if t == nil {
 			continue
 		}
-		entries = append(entries, communityGroupEntry{JID: t.JID.String(), Name: t.Name, DefaultGroup: t.IsDefaultSubGroup})
+		entries = append(entries, communityGroupEntry{JID: t.JID.String(), Name: t.Name, DefaultGroup: t.IsDefaultSubGroup, HiddenGroup: t.IsHiddenSubGroup})
 	}
 	return entries
 }
@@ -88,6 +89,7 @@ func newGroupsCommunityGroupsCmd(flags *rootFlags) *cobra.Command {
 func newGroupsCommunityLinkCmd(flags *rootFlags, action, short string) *cobra.Command {
 	var communityStr string
 	var jidStr string
+	var hidden bool
 	cmd := &cobra.Command{
 		Use:   action,
 		Short: short,
@@ -122,7 +124,7 @@ func newGroupsCommunityLinkCmd(flags *rootFlags, action, short string) *cobra.Co
 				return err
 			}
 			if action == "link" {
-				err = a.WA().LinkGroup(ctx, community, gjid)
+				err = a.WA().LinkGroup(ctx, community, gjid, hidden)
 			} else {
 				err = a.WA().UnlinkGroup(ctx, community, gjid)
 			}
@@ -133,7 +135,11 @@ func newGroupsCommunityLinkCmd(flags *rootFlags, action, short string) *cobra.Co
 				_ = persistGroupInfo(ctx, a.DB(), a.WA(), info)
 			}
 			if flags.asJSON {
-				return out.WriteJSON(os.Stdout, map[string]any{"community": community.String(), "jid": gjid.String(), "linked": action == "link"})
+				body := map[string]any{"community": community.String(), "jid": gjid.String(), "linked": action == "link"}
+				if hidden {
+					body["hidden"] = true
+				}
+				return out.WriteJSON(os.Stdout, body)
 			}
 			// Human confirmation goes to stderr; stdout is for structured data.
 			fmt.Fprintln(os.Stderr, "OK")
@@ -142,5 +148,8 @@ func newGroupsCommunityLinkCmd(flags *rootFlags, action, short string) *cobra.Co
 	}
 	cmd.Flags().StringVar(&communityStr, "community", "", "community JID (…@g.us)")
 	cmd.Flags().StringVar(&jidStr, "jid", "", "group JID (…@g.us)")
+	if action == "link" {
+		cmd.Flags().BoolVar(&hidden, "hidden", false, "link the group hidden from community members who aren't in it (can't be changed later)")
+	}
 	return cmd
 }
