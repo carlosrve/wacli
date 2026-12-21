@@ -9,7 +9,7 @@ Read when: listing, refreshing, inspecting, renaming, setting the picture or per
 ```bash
 wacli groups list [--query TEXT] [--limit N]
 wacli groups refresh
-wacli groups create --name NAME [--user PHONE_OR_JID ...] [--announce-only] [--locked] [--join-approval] [--community|--linked-parent GROUP_JID]
+wacli groups create --name NAME [--user PHONE_OR_JID ...] [--announce-only] [--locked] [--join-approval] [--community|--linked-parent GROUP_JID [--hidden]]
 wacli groups info --jid GROUP_JID
 wacli groups participants list --jid GROUP_JID
 wacli groups rename --jid GROUP_JID --name NAME
@@ -22,7 +22,7 @@ wacli groups admin-add --jid GROUP_JID (--on|--off)
 wacli groups photo set --jid GROUP_JID --file IMAGE
 wacli groups photo remove --jid GROUP_JID
 wacli groups community groups --community COMMUNITY_JID
-wacli groups community link --community COMMUNITY_JID --jid GROUP_JID
+wacli groups community link --community COMMUNITY_JID --jid GROUP_JID [--hidden]
 wacli groups community unlink --community COMMUNITY_JID --jid GROUP_JID
 wacli groups leave --jid GROUP_JID
 wacli groups participants add --jid GROUP_JID --user PHONE_OR_JID [--user ...]
@@ -49,14 +49,14 @@ wacli groups prune [--days N] [--left-only=false|--include-active] [--dry-run] [
 - A participant result can be empty or stale. Run `wacli sync --once --refresh-groups` or `wacli groups refresh` to fetch joined-group info and replace the stored snapshots. Normal sync also refreshes a group snapshot when it stores a message from that group and the live group-info lookup succeeds. It keeps one answer per group for 10 minutes rather than asking with every message, asks again sooner when WhatsApp reports a change to the group or the sync reconnects, and retries a failed lookup after a minute.
 - Participant `updated_at` values record when wacli stored the snapshot. They are not WhatsApp join times or membership-change times.
 - `info` fetches one group live and persists it, including whether the chat is a Community parent or linked subgroup. `--jid` must be a group JID such as `120363000000000001@g.us`; group commands reject a target with no identifier before `@g.us` or with more than one `@`. If the live answer cannot be saved, it is still printed and a stderr warning says the local copy was not updated and what to check before running `groups info` again.
-- `create` returns the new live group info and persists it locally. Use `--community` to create a community parent, or `--linked-parent` to create a subgroup inside an existing community.
+- `create` returns the new live group info and persists it locally. Use `--community` to create a community parent, or `--linked-parent` to create a subgroup inside an existing community. Add `--hidden` (only with `--linked-parent`) to create the subgroup hidden: community members who aren't in it don't see it. Visibility is fixed at creation; there is no command to change it later.
 - `topic` and `description` both set the WhatsApp group description. Passing `--text ""` clears it.
 - `announce-only --on` makes the group admin-send-only; `--off` restores participant sends.
 - `locked --on` makes group info editable only by admins; `--off` allows member edits again.
 - `join-approval --on` makes new members ask to join and wait for an admin (in a community, members see the group but must request it); `--off` lets them join directly.
 - `admin-add --on` lets only admins add members; `--off` lets every member add people.
 - `photo set` sets the picture of a group or community the account administers. The image (JPEG or PNG) is center-cropped to a square, then resized to at most 640px and sent as JPEG. `photo remove` removes it. WhatsApp announces both changes in the group.
-- `community groups` lists a community's groups live; `community link` moves an existing group the account administers into a community, and `community unlink` takes it out (the group itself stays).
+- `community groups` lists a community's groups live; `community link` moves an existing group the account administers into a community, and `community unlink` takes it out (the group itself stays). `community link --hidden` links the group hidden; the visibility is fixed when the group is linked. `community groups --json` reports `hidden_group` per entry, and `groups info --json` reports `IsHiddenSubGroup` (live data only: the local store doesn't keep it yet).
 - `requests` lists, approves, or rejects pending join requests for groups with join approval enabled.
 - `leave` marks the group left locally after WhatsApp confirms.
 - `prune` only deletes local group/chat/message rows from `wacli.db`. It does not leave WhatsApp groups or delete anything from WhatsApp servers.

@@ -18,6 +18,9 @@ type CreateGroupRequest struct {
 	IsJoinApprovalRequired bool
 	IsParent               bool
 	LinkedParentJID        types.JID
+	// IsHiddenSubGroup creates the subgroup hidden from community members who
+	// aren't in it. Only valid with LinkedParentJID.
+	IsHiddenSubGroup bool
 }
 
 func (c *Client) CreateGroup(ctx context.Context, req CreateGroupRequest) (*types.GroupInfo, error) {
@@ -42,6 +45,9 @@ func (c *Client) CreateGroup(ctx context.Context, req CreateGroupRequest) (*type
 		},
 		GroupLinkedParent: types.GroupLinkedParent{
 			LinkedParentJID: req.LinkedParentJID,
+		},
+		GroupIsHiddenSub: types.GroupIsHiddenSub{
+			IsHiddenSubGroup: req.IsHiddenSubGroup,
 		},
 	})
 }
@@ -120,10 +126,15 @@ func (c *Client) SetGroupAdminAdd(ctx context.Context, jid types.JID, adminsOnly
 }
 
 // LinkGroup moves an existing group into a community the account administers.
-func (c *Client) LinkGroup(ctx context.Context, community, group types.JID) error {
+// A hidden group is only visible to community members who are in it; the
+// visibility is fixed when the group is linked.
+func (c *Client) LinkGroup(ctx context.Context, community, group types.JID, hidden bool) error {
 	cli := c.connectedClient()
 	if cli == nil {
 		return fmt.Errorf("not connected")
+	}
+	if hidden {
+		return cli.LinkGroupHidden(ctx, community, group)
 	}
 	return cli.LinkGroup(ctx, community, group)
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Groups: create and link hidden community subgroups with `groups create --linked-parent JID --hidden` and `groups community link --hidden` (also through a running `sync --follow`); `community groups --json` adds `hidden_group`, and `groups info` reports `IsHiddenSubGroup` (`Hidden: true` in text output). Needs whatsmeow with hidden-subgroup support (tulir/whatsmeow#1359 + follow-up). Thanks @carlosrve.
+
 ## 0.29.0 - 2026-12-21
 
 **Highlights:** pin messages in chats and groups, change captions when forwarding media, and see which recipients read your messages. Go 1.27.5 fixes four security vulnerabilities that affect wacli.

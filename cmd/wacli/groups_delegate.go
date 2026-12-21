@@ -44,6 +44,7 @@ type groupCreateOptions struct {
 	joinApproval bool
 	community    bool
 	linkedParent string
+	hidden       bool
 }
 
 func (o groupCreateOptions) validate() error {
@@ -52,6 +53,9 @@ func (o groupCreateOptions) validate() error {
 	}
 	if o.community && strings.TrimSpace(o.linkedParent) != "" {
 		return fmt.Errorf("--community and --linked-parent cannot be combined")
+	}
+	if o.hidden && strings.TrimSpace(o.linkedParent) == "" {
+		return fmt.Errorf("--hidden requires --linked-parent")
 	}
 	return nil
 }
@@ -66,6 +70,7 @@ func (o groupCreateOptions) delegateRequest() sendDelegateRequest {
 		GroupJoinApproval: o.joinApproval,
 		GroupCommunity:    o.community,
 		GroupLinkedParent: o.linkedParent,
+		GroupHidden:       o.hidden,
 	}
 }
 
@@ -78,6 +83,7 @@ func groupCreateOptionsFromRequest(req sendDelegateRequest) groupCreateOptions {
 		joinApproval: req.GroupJoinApproval,
 		community:    req.GroupCommunity,
 		linkedParent: req.GroupLinkedParent,
+		hidden:       req.GroupHidden,
 	}
 }
 
@@ -103,6 +109,7 @@ func createGroup(ctx context.Context, client groupDelegateClient, db *store.DB, 
 		IsJoinApprovalRequired: opts.joinApproval,
 		IsParent:               opts.community,
 		LinkedParentJID:        parentJID,
+		IsHiddenSubGroup:       opts.hidden,
 	})
 	if err != nil {
 		return nil, err
