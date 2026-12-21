@@ -14,8 +14,8 @@ github.com/antlr4-go/antlr/v4 v4.13.1/go.mod h1:GKmUxMtwp6ZgGwZSva4eWPC5mS6vUAmO
 github.com/beeper/argo-go v1.1.2 h1:UQI2G8F+NLfGTOmTUI0254pGKx/HUU/etbUGTJv91Fs=
 github.com/beeper/argo-go v1.1.2/go.mod h1:M+LJAnyowKVQ6Rdj6XYGEn+qcVFkb3R/MUpqkGR0hM4=
 github.com/benbjohnson/clock v1.1.0/go.mod h1:J11/hYXuz8f4ySSvYwY0FKfm+ezbsZBKZxNJlLklBHA=
-github.com/carlosrve/whatsmeow v0.0.0-20261221045922-6a07ef5d13a7 h1:kLW4rhnCLP29p+i69QHZ4oRc6iISsaA9AxLeLmy0CuA=
-github.com/carlosrve/whatsmeow v0.0.0-20261221045922-6a07ef5d13a7/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
+github.com/carlosrve/whatsmeow v0.0.0-20261221053445-0c132ef290dc h1:yLVC3sX+DGWwEhJoGBArkLxGjsepRHbfekGnou2VqeE=
+github.com/carlosrve/whatsmeow v0.0.0-20261221053445-0c132ef290dc/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
 github.com/coder/websocket v1.8.17 h1:nA5x7JVYEZI8GU0EG97skw9fhLA7pmsODOSM8En1JdU=
 github.com/coder/websocket v1.8.17/go.mod h1:slZlZ2RCpBuY7SoXP2ua+STdhFHqyi8S9HbNrP06H18=
 github.com/coreos/go-semver v0.3.1 h1:yi21YpKnrx1gt5R+la8n5WgS0kCrsPp33dmEyHReZr4=

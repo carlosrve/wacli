@@ -78,4 +78,4 @@ require (
 
 tool github.com/sqlc-dev/sqlc/cmd/sqlc
 
-replace go.mau.fi/whatsmeow => github.com/carlosrve/whatsmeow v0.0.0-20261221045922-6a07ef5d13a7
+replace go.mau.fi/whatsmeow => github.com/carlosrve/whatsmeow v0.0.0-20261221053445-0c132ef290dc
