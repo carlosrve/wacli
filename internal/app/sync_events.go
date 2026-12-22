@@ -130,6 +130,10 @@ func (a *App) newSyncEventHandler(ctx context.Context, opts SyncOptions, message
 			if receipt, ok := evt.(*events.Receipt); ok && ctx.Err() == nil {
 				a.handleReceiptPersistenceEvent(ctx, receipt)
 			}
+			// One-shot commands receive the same offline backlog as sync.
+			if info, ok := evt.(*events.GroupInfo); ok {
+				return a.journalGroupInfo(ctx, info)
+			}
 			return true
 		}
 		if isMessage && ctx.Err() != nil {
@@ -228,6 +232,9 @@ func (a *App) newSyncEventHandler(ctx context.Context, opts SyncOptions, message
 		case *events.GroupInfo:
 			// The group changed: its next message asks for its info again.
 			a.forgetGroupInfo(v.JID)
+			if !a.journalGroupInfo(ctx, v) {
+				return false
+			}
 		case *events.JoinedGroup:
 			a.forgetGroupInfo(v.JID)
 		case *events.UndecryptableMessage:
