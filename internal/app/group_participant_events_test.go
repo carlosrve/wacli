@@ -180,3 +180,73 @@ func TestDetachedSessionLeavesGroupChangesForRedelivery(t *testing.T) {
 		t.Fatalf("detached session stored %+v", evs)
 	}
 }
+
+// A follow sync that is shutting down, or whose context has ended, stores
+// nothing and leaves the change for the next connection.
+func TestStoppingSyncLeavesGroupChangesForRedelivery(t *testing.T) {
+	change := &events.GroupInfo{JID: eventGroup, Timestamp: eventTime, Join: []types.JID{eventMemberPN}}
+	renamed := &events.GroupInfo{JID: eventGroup, Timestamp: eventTime, Name: &types.GroupName{Name: "Renamed"}}
+	for _, stopping := range []string{"drained media queue", "canceled sync", "canceled command"} {
+		t.Run(stopping, func(t *testing.T) {
+			a, _ := newFakeSyncApp(t)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			opts := SyncOptions{Mode: SyncModeFollow, standalone: stopping == "canceled command"}
+			var mediaQ *mediaQueue
+			if stopping == "drained media queue" {
+				mediaQ = newMediaQueue(1)
+				if !mediaQ.waitIdle(ctx) {
+					t.Fatal("media queue did not drain")
+				}
+			} else {
+				cancel()
+			}
+			var stored, last atomic.Int64
+			handle, _ := a.newSyncEventHandler(ctx, opts, &stored, &last,
+				make(chan struct{}, 1), make(chan struct{}, 1), make(chan staleReconnectRequest, 1),
+				func(string, string) {}, nil, nil, &syncPresence{}, mediaQ)
+			if handle(change) {
+				t.Fatal("acknowledged a participant change that was not stored")
+			}
+			if !handle(renamed) {
+				t.Fatal("withheld the ack for a change without participants")
+			}
+			if evs := listEvents(t, a.db); len(evs) != 0 {
+				t.Fatalf("stored while stopping: %+v", evs)
+			}
+		})
+	}
+}
+
+// Private group replies pin their author's hidden identity until WhatsApp
+// confirms the phone mapping. The journal waits for the same confirmation.
+func TestJournalIdentityWaitsForPrivateReplyAuthorVerification(t *testing.T) {
+	a := newTestApp(t)
+	w := &privateHistoryWA{fakeWA: newFakeWA(), verified: types.NewJID("456", types.HiddenUserServer)}
+	a.wa = w
+	if err := a.RecordSendIntent(WithPrivateReplyChat(t.Context(), eventMemberLID), eventMemberLID, "private"); err != nil {
+		t.Fatal(err)
+	}
+	// No mapping yet, so the change is journaled under the hidden identity.
+	if _, err := a.storeGroupParticipantEvents(t.Context(), &events.GroupInfo{JID: eventGroup, Timestamp: eventTime, Join: []types.JID{eventMemberLID}}); err != nil {
+		t.Fatal(err)
+	}
+	w.lids[eventMemberLID] = eventMemberPN
+	w.connected = true
+	for _, step := range []struct{ verified, want types.JID }{
+		{w.verified, eventMemberLID},
+		{eventMemberLID, eventMemberPN},
+	} {
+		w.verified = step.verified
+		if err := a.migrateHistoricalLIDs(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		evs := listEvents(t, a.db)
+		if len(evs) != 1 || evs[0].ParticipantJID != step.want.String() {
+			t.Fatalf("verified as %s: events = %+v, want participant %s", step.verified, evs, step.want)
+		}
+	}
+	if tracked, err := a.db.HasPrivateReplyAuthor(eventMemberLID.String()); err != nil || !tracked {
+		t.Fatalf("journal reconciliation dropped the quoted author: %v %v", tracked, err)
+	}
+}

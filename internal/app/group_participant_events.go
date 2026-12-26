@@ -18,6 +18,10 @@ func (a *App) journalGroupInfo(ctx context.Context, v *events.GroupInfo) bool {
 	if !hasGroupParticipantChanges(v) {
 		return true
 	}
+	// A command that is stopping can no longer resolve identities.
+	if ctx.Err() != nil {
+		return false
+	}
 	if _, err := a.storeGroupParticipantEvents(ctx, v); err != nil {
 		a.emitWarning("group_participant_event_store_failed", err.Error(), map[string]any{
 			"group_jid": v.JID.String(),

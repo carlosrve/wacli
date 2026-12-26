@@ -141,8 +141,8 @@ process: `sync`, or a one-shot command such as `send` or `groups info` while
 `sync` is not running. A change made while connected arrives live. A change
 made while wacli was disconnected arrives in the offline backlog that WhatsApp
 sends on the next connection. wacli acknowledges a notification only after its
-changes are stored, so a failed write, or a notification that arrives while a
-command is closing its connection, is left for WhatsApp to send again. A
+changes are stored, so a failed write, or a notification that arrives while
+sync or another command is stopping, is left for WhatsApp to send again. A
 notification delivered twice is stored once: the key is the group,
 participant, action and event time.
 
