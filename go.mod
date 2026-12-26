@@ -10,8 +10,9 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/mdp/qrterminal/v3 v3.2.1
 	github.com/spf13/cobra v1.10.2
+	github.com/spf13/pflag v1.1.0
 	go.mau.fi/libsignal v0.2.3
-	go.mau.fi/whatsmeow v0.0.0-20261216173742-6986d8707c02
+	go.mau.fi/whatsmeow v0.0.0-20261221172530-a05cc9d48b9a
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
@@ -54,7 +55,6 @@ require (
 	github.com/riza-io/grpc-go v0.2.0 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
-	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/sqlc-dev/doubleclick v1.1.0 // indirect
 	github.com/sqlc-dev/sqlc v1.31.1 // indirect
 	github.com/tetratelabs/wazero v1.12.0 // indirect

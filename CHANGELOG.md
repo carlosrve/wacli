@@ -3,7 +3,34 @@
 ## Unreleased
 
 - Groups: add `groups events`, an offline history of participant joins, leaves, promotions and demotions that wacli observes live or after a reconnect, with actor, event time and observation time. Replayed notifications are stored once, and saved participant lists are unchanged. Thanks @carlosrve (#656).
+
+## 0.31.0 - 2026-12-23
+
+**Highlights:** Messages others schedule now appear at the set time instead of staying empty, even after a restart. Security fixes tighten Windows store permissions and escape control characters in text output.
+
+**After updating, restart `sync --follow`** so your commands and sync use the same version.
+
+- Sync shows scheduled messages when WhatsApp releases them. It skips canceled, replaced and duplicate messages. **Messages already empty in your archive fill in only if WhatsApp delivers them again.** Thanks @davegri (#695).
+- With `--lock-wait`, supported commands go straight to a running `sync --follow`. Previously, `--lock-wait 60s` could add a minute per message. Commands still wait for short writes to finish. Thanks @brandon-julio-t (#701, #702).
+- Use `messages delete --for-me` while sync is running. Stop sync first if you also want to remove downloaded files with `--delete-media`. Thanks @greenido (#699).
+- Use `send text --reply-to-chat` with `--reply-to` to reply privately to a group message’s author. The quote includes the group and requires the author’s saved linked ID. Tests used a fake client. We haven’t verified how the quote looks on a phone. Thanks @GodsBoy (#696).
+- Events and invitations keep their UTC times, places and join links in search, quotes and webhooks. Thanks @davegri (#694).
+- Media downloads and message deletes now send replies to Unix socket clients that close only the write side of the connection. Thanks @brandon-julio-t (#704, #705).
+- On Windows, opening a store for writing restricts access to the current account, including at custom store locations (#697).
+- Text output shows control characters as codes in List names, member labels, edit history, recipient choices and cleanup previews. Labels stay on one line (#698).
+
+## 0.30.2 - 2026-12-22
+
+**Highlights:** Fixed a data-loss bug. Since v0.7.0, `chats cleanup --jid "" --confirm` deleted every eligible local chat and its messages. An empty `--store` (since v0.7.0) or `--account` (since v0.8.0) sent cleanup to the default archive (#691, #692).
+
+Update scripts to omit an option instead of passing an empty value when you want the default. For single-chat cleanup, stop the script if the JID is missing. Omitting `--jid` still selects all eligible chats.
+
+- CLI: reject blank arguments and show help before running commands. A blank `--jid` could permanently delete every eligible local chat and its messages during single-chat cleanup, and blank `--account` or `--store` could target the wrong archive. Export help leaves files untouched. Negative coordinates and text such as `--message "- milk"` still work with a space.
 - Messages: show stored buttons, search their labels and URLs, and read location coordinates in `messages show` and JSON. Sync warns about partial business messages and no longer treats unsupported native-flow buttons as quick replies. Thanks @dimstunt (#680).
+
+  Message exports can now include precise coordinates and private links. Check them before sharing. Restart pagination after the search index updates (#689).
+
+- Accounts: use the maintained YAML parser without changing the account file format (#688).
 - Docs: give wacli its own logo, show a real search in the README and on wacli.sh, and add a link preview image that apps can display. Maintainer notes no longer appear on published pages.
 
 ## 0.30.1 - 2026-12-22

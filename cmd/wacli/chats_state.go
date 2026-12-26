@@ -100,7 +100,7 @@ func newChatsMarkReadCmd(flags *rootFlags, read bool) *cobra.Command {
 		Use:   use,
 		Short: short,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if cmd.Flags().Changed("through-message-id") && (strings.TrimSpace(opts.throughMessageID) == "" || opts.throughMessageID != strings.TrimSpace(opts.throughMessageID)) {
+			if opts.throughMessageID != strings.TrimSpace(opts.throughMessageID) {
 				return fmt.Errorf("--through-message-id requires an exact nonempty message ID")
 			}
 			delegate := sendDelegateRequest{Kind: markReadDelegateKind(opts.receipts, opts.throughMessageID), Read: &read, Receipts: opts.receipts, ThroughMessageID: opts.throughMessageID}
@@ -205,8 +205,7 @@ func runChatState(flags *rootFlags, opts chatStateOptions, action string, delega
 	ctx, cancel := withTimeout(context.Background(), flags)
 	defer cancel()
 
-	a, lk, err := newApp(ctx, flags, true, false)
-	if err != nil {
+	a, lk, err := newAppOrDelegate(ctx, flags, func(ctx context.Context, err error) error {
 		delegate.To = opts.chat
 		delegate.Pick = opts.pick
 		resp, delegated, delegateErr := tryDelegateSend(ctx, flags, err, delegate)
@@ -226,6 +225,9 @@ func runChatState(flags *rootFlags, opts chatStateOptions, action string, delega
 			}
 			return writeChatStateResult(flags, action, resp.Chat, receipts)
 		}
+		return err
+	})
+	if a == nil {
 		return err
 	}
 	defer closeApp(a, lk)

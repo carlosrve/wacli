@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/openclaw/wacli/internal/app"
+	"github.com/openclaw/wacli/internal/lock"
 	"github.com/openclaw/wacli/internal/out"
 	"github.com/openclaw/wacli/internal/store"
 	"github.com/openclaw/wacli/internal/wa"
@@ -36,9 +37,6 @@ func newMessagesDeleteCmd(flags *rootFlags) *cobra.Command {
 			if deleteMedia && !forMe {
 				return fmt.Errorf("--delete-media requires --for-me")
 			}
-			if cmd.Flags().Changed("sender") && strings.TrimSpace(sender) == "" {
-				return fmt.Errorf("--sender requires a phone number or user JID")
-			}
 			if err := flags.requireWritable(); err != nil {
 				return err
 			}
@@ -50,12 +48,17 @@ func newMessagesDeleteCmd(flags *rootFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			a, lk, err := newApp(ctx, flags, true, false)
-			if err != nil {
-				if forMe {
-					return err
-				}
-				return delegateDeleteOrLockError(ctx, flags, err, chat, id, sender, postSendWait)
+			var a *app.App
+			var lk *lock.Lock
+			if deleteMedia {
+				a, lk, err = newApp(ctx, flags, true, false)
+			} else {
+				a, lk, err = newAppOrDelegate(ctx, flags, func(ctx context.Context, err error) error {
+					return delegateDeleteOrLockError(ctx, flags, err, chat, id, sender, postSendWait, forMe)
+				})
+			}
+			if a == nil {
+				return err
 			}
 			defer closeApp(a, lk)
 
@@ -170,9 +173,6 @@ func newMessagesRevokeCmd(flags *rootFlags) *cobra.Command {
 			if strings.TrimSpace(chat) == "" || strings.TrimSpace(id) == "" {
 				return fmt.Errorf("--chat and --id are required")
 			}
-			if cmd.Flags().Changed("sender") && strings.TrimSpace(sender) == "" {
-				return fmt.Errorf("--sender requires a phone number or user JID")
-			}
 			if err := flags.requireWritable(); err != nil {
 				return err
 			}
@@ -184,9 +184,11 @@ func newMessagesRevokeCmd(flags *rootFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			a, lk, err := newApp(ctx, flags, true, false)
-			if err != nil {
-				return delegateDeleteOrLockError(ctx, flags, err, chat, id, sender, postSendWait)
+			a, lk, err := newAppOrDelegate(ctx, flags, func(ctx context.Context, err error) error {
+				return delegateDeleteOrLockError(ctx, flags, err, chat, id, sender, postSendWait, false)
+			})
+			if a == nil {
+				return err
 			}
 			defer closeApp(a, lk)
 

@@ -328,7 +328,7 @@ func TestGroupParticipantEventsUseTheNextFreeMigration(t *testing.T) {
 		}
 		seen[m.version] = m.name
 	}
-	if seen[51] != "group participant event journal" {
-		t.Fatalf("migration 51 = %q", seen[51])
+	if seen[53] != "group participant event journal" {
+		t.Fatalf("migration 53 = %q", seen[53])
 	}
 }
