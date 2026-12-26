@@ -39,7 +39,7 @@ type GroupParticipantEventFilter struct {
 
 // The journal is separate from group_participants: it never adds, removes or
 // changes a roster row. It has no age or size limit and is deleted only with
-// the group's local rows (groups prune, chats cleanup).
+// the group's local data (groups prune, chats cleanup, store cleanup).
 func migrateGroupParticipantEvents(d *DB) error {
 	if _, err := d.sql.Exec(`CREATE TABLE IF NOT EXISTS group_participant_events (
  id INTEGER PRIMARY KEY AUTOINCREMENT,

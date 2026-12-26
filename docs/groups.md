@@ -163,4 +163,6 @@ wacli does not record:
 The journal has no age or size limit. It survives snapshot refreshes, group
 renames, leaving the group, and `@lid` reconciliation. Deleting the group's
 local rows deletes its events: `groups prune`, `chats cleanup` (including
-`--days`), and `store cleanup` when it removes the group's chat.
+`--days`), and `store cleanup` when it removes the group's chat. wacli can
+record events for a group before it stores a group or chat row. Bulk cleanup
+does not select such a group; `chats cleanup --jid GROUP_JID` deletes its events.
